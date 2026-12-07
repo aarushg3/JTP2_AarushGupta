@@ -128,7 +128,8 @@ plt.show()
 - plotting with matplotlib (scatter plots, inverting the y axis, equal aspect ratio)
 
 ## Tangents 
-- 
+- i first thought it was a keyboard capture and was getting ready to decode keystrokes, but then i saw every report was only 4 bytes, which is the mouse format, so i dropped that
+- i tried the filter usb.transfer_type==0x2 first and it returned nothing, so i was confused for a while. then i found out 0x2 is control and 0x1 is interrupt, and all the packets were interrupt
 
 
 
@@ -185,12 +186,18 @@ plt.show()
 - inctf{1_is_n0t_EQu4l_7o_2_bUt_th1s_d0s3nt_m4ke_s3ns3}
 
 ## Solve
-- i investigated the memory dump and started with windows.pslist to see what processes were running. Since i am still not familiar with all the default windows processes, i went through the ones i didn't recognize one by one like StikyNot.exe, dwm.exe and taskeng.exe. turns out all three are default windows 7 programs. i learnt that checking if a process is legit is not just about the name, you have to check the path, the parent process, the session and whether it should be making network connections. then i used windows.cmdline to check the paths. every process was running from where it should be and all the parent-child relationships were normal for windows 7. one thing that stood out was that there were 2 user sessions. session 1 belonged to a user called eminem (DumpIt was run from his desktop). session 2 started at 07:29:30, which is 5 seconds after DumpIt was started, so someone else logged in while the dump was being taken. StikyNot.exe was running only in session 2 and it started 1 second after explorer.exe, which means it auto started because the user had notes open before logging off. so i thought the sticky notes would have the flag. i located the StickyNotes.snt file and dumped it. the note said "The clipboard plugin works well but it doesn't give the flag :p". so it was a decoy. i then used windows.envars on StikyNot.exe to check if anything was hidden in the environment variables like in the last lab. there was no flag but i found out that the session 2 user was SlimShady and the computer name was 2PAC. at this point i went back to the readme and noticed it specifically mentioned a deleted file. combined with the challenge name "Residual Haunting", i figured the flag had to be in some leftover data of a deleted file. i researched how deleted files can be recovered from memory and learnt about NTFS and the MFT i used windows.mftscan.MFTScan and saved the output to mft.txt. i then grepped it with keywords from the readme like important, secret, flag, private, password, deleted. i got a lot of results:
-    - Important.txt (record 60583) - the main target
-    - Important.lnk 
+- i investigated the memory dump and started with windows.pslist to see what processes were running. since i am still not familiar with all the default windows processes, i went through the ones i didn't recognize one by one like stikynot.exe, dwm.exe and taskeng.exe. turns out all three are default windows 7 programs. i learnt that checking if a process is legit is not just about the name, you have to check the path, the parent process, the session and whether it should be making network connections. then i used windows.cmdline to check the paths. every process was running from where it should be and all the parent-child relationships were normal for windows 7. one thing that stood out was that there were 2 user sessions. session 1 belonged to a user called eminem (dumpit was run from his desktop). session 2 started at 07:29:30, which is 5 seconds after dumpit was started, so someone else logged in while the dump was being taken. stikynot.exe was running only in session 2 and it started 1 second after explorer.exe, which means it auto started because the user had notes open before logging off. so i thought the sticky notes would have the flag. i located the stickynotes.snt file and dumped it. the note said "the clipboard plugin works well but it doesn't give the flag :p". so it was a decoy. i then used windows.envars on stikynot.exe to check if anything was hidden in the environment variables like in the last lab. there was no flag but i found out that the session 2 user was slimshady and the computer name was 2pac. at this point i went back to the readme and noticed it specifically mentioned a deleted file. combined with the challenge name "residual haunting", i figured the flag had to be in some leftover data of a deleted file. i researched how deleted files can be recovered from memory and learnt about ntfs and the mft i used windows.mftscan.mftscan and saved the output to mft.txt. i then grepped it with keywords from the readme like important, secret, flag, private, password, deleted. i got a lot of results:
+    - important.txt (record 60583) - the main target
+    - important.lnk 
     - secrets.lnk 
-    - Flag not here.bmp / .lnk - another decoy 
-- the offset given by MFTScan (0x3bd8ad28) was the offset of the $FILE_NAME attribute inside the record and not the start of the record. MFT records are 1024 bytes and aligned to 0x400, so the record started at 0x3bd8ac00. i read it using xxd -s 0x3bd8ac00 -l 1024 memdump.raw. the flag was there but it was broken up with a lot of 0d0a bytes in between which are windows newlines. after removing all the \r\n and joining the pieces i got the flag. the file was small enough that its content was stored directly inside the MFT record and since windows caches MFT records in RAM the record was still in memory even after the file was deleted.
+    - flag not here.bmp / .lnk - another decoy 
+- the offset given by mftscan (0x3bd8ad28) was the offset of the $file_name attribute inside the record and not the start of the record. mft records are 1024 bytes and aligned to 0x400, so the record started at 0x3bd8ac00. i read it using xxd -s 0x3bd8ac00 -l 1024 memdump.raw. the flag was there but it was broken up with a lot of 0d0a bytes in between which are windows newlines. after removing all the \r\n and joining the pieces i got the flag. the file was small enough that its content was stored directly inside the mft record and since windows caches mft records in ram the record was still in memory even after the file was deleted.
+
+
+
+
+
+
 
 ## New Concepts
 - how to tell if a windows process is legit (path, parent process, session, user, network activity)
